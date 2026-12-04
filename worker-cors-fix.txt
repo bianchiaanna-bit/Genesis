@@ -1,0 +1,10 @@
+In worker.js sostituisci la funzione corsHeaders (le prime righe del file):
+
+const ALLOWED_ORIGINS=["https://genesislalaguna.com","https://www.genesislalaguna.com","https://bianchiaanna-bit.github.io"];
+const corsHeaders=req=>{
+  const origin=req.headers.get("origin");
+  if(!ALLOWED_ORIGINS.includes(origin))return {};
+  return {"access-control-allow-origin":origin,"vary":"Origin"};
+};
+
+Poi: npx wrangler deploy --config wrangler.jsonc

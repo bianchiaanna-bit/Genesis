@@ -145,6 +145,10 @@ G.carousel=function(root){
   pv&&(pv.onclick=()=>go(-1));nx&&(nx.onclick=()=>go(1));
 };
 G.carHTML=(cards,cls="")=>`<div class="car ${cls}"><div class="car-track">${cards}</div><div class="car-ui"><div class="dots"></div><div class="car-btns"><button class="pv" aria-label="←"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nx" aria-label="→"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div></div>`;
+/* Google tag · Consent Mode: le statistiche partono solo dopo "Aceptar todas" */
+const gcons=v=>{if(typeof window.gtag==="function")window.gtag("consent","update",{analytics_storage:v==="all"?"granted":"denied"})};
+document.addEventListener("gen:consent",e=>gcons(e.detail));
+try{if(localStorage.getItem("genesis-cookies")==="all")gcons("all")}catch(_){}
 /* init */
 build();bind();apply();
 G.ready=fetch(G.API_BASE+"/api/public",{headers:{accept:"application/json"}}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
