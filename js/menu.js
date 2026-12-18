@@ -19,11 +19,18 @@ function dish(d){
 function render(){
   if(!M)return;
   const cats=M.categories.filter(c=>(M.dishes||[]).some(d=>d.category_id===c.id));
-  const extras=M.extras||[];
-  $("#mcats").innerHTML=cats.map(c=>`<a href="#c${c.id}">${e(G.pick(c,"name"))}</a>`).join("")+(extras.length?`<a href="#extras">${e(G.tx("menu.extras"))}</a>`:"");
+  const extras=M.extras||[], sweet=M.sweet_moments;
+  const coffee=M.coffee_extras||[], notes=M.menu_notes||{};
+  const sweetLabel=G.lang==="it"?"Sweet Moments":G.lang==="en"?"Sweet Moments":"Sweet Moments";
+  $("#mcats").innerHTML=cats.map(c=>`<a href="#c${c.id}">${e(G.pick(c,"name"))}</a>`).join("")+(sweet?`<a href="#sweet-moments">${sweetLabel}</a>`:"")+(extras.length?`<a href="#extras">${e(G.tx("menu.extras"))}</a>`:"");
   const sp=(M.specials||[]).map(special).join("");
+  const sweetSection=sweet?`<section class="mcat sweet-moments" id="sweet-moments"><h2>Sweet Moments</h2><p>${G.lang==="it"?"Scegli la tua base e il tuo gusto.":G.lang==="en"?"Choose your base and your flavour.":"Elige tu base y tu sabor."}</p><div class="sweet-config"><label>${G.lang==="it"?"1. Scegli la base":G.lang==="en"?"1. Choose your base":"1. Elige tu base"}<select id="sweet-base">${sweet.bases.map((b,i)=>`<option value="${i}">${e(G.pick(b,"name"))} · ${eur(b.price_cents)}</option>`).join("")}</select></label><label>${G.lang==="it"?"2. Scegli il gusto":G.lang==="en"?"2. Choose your flavour":"2. Elige tu sabor"}<select id="sweet-flavour">${sweet.flavours.map((f,i)=>`<option value="${i}">${e(G.pick(f,"name"))}</option>`).join("")}</select></label><div class="sweet-result"><div><h3 id="sweet-title"></h3><p id="sweet-description"></p><small id="sweet-allergens"></small></div><strong class="price" id="sweet-price"></strong></div></div></section>`:"";
+  const coffeeSection=coffee.length?`<div class="coffee-extras"><h3>${G.lang==="it"?"Supplementi":G.lang==="en"?"Extras":"Extras"}</h3>${coffee.map(x=>`<div class="extra-item"><span>${e(G.pick(x,"name"))}</span><span class="price">${eur(x.price_cents)}</span></div>`).join("")}</div>`:"";
+  const note=notes.avocado?G.pick(notes.avocado,"text"):"";
   const extraSection=extras.length?`<section class="mcat" id="extras"><h2>${e(G.tx("menu.extras"))}</h2><div class="extras-grid">${extras.map(x=>`<div class="extra-item"><span>${e(G.pick(x,"name"))}</span><span class="price">${extraPrice(x)}</span></div>`).join("")}</div></section>`:"";
-  $("#mcont").innerHTML=(demo?`<span class="demo-note">${e(G.tx("menu.demo"))}</span>`:"")+sp+cats.map(c=>`<section class="mcat" id="c${c.id}"><h2>${e(G.pick(c,"name"))}</h2>${G.pick(c,"description")?`<p>${e(G.pick(c,"description"))}</p>`:""}<div class="mgrid">${M.dishes.filter(d=>d.category_id===c.id).map(dish).join("")}</div></section>`).join("")+extraSection;
+  const categorySections=cats.map(c=>`<section class="mcat" id="c${c.id}"><h2>${e(G.pick(c,"name"))}</h2>${G.pick(c,"description")?`<p>${e(G.pick(c,"description"))}</p>`:""}<div class="mgrid">${M.dishes.filter(d=>d.category_id===c.id).map(dish).join("")}</div>${c.id===1&&note?`<p class="menu-note">${e(note)}</p>`:""}${c.id===14?coffeeSection:""}</section>${c.id===13?sweetSection:""}`).join("");
+  $("#mcont").innerHTML=(demo?`<span class="demo-note">${e(G.tx("menu.demo"))}</span>`:"")+sp+categorySections+(!cats.some(c=>c.id===13)?sweetSection:"")+extraSection;
+  if(sweet){const updateSweet=()=>{const b=sweet.bases[+$("#sweet-base").value],f=sweet.flavours[+$("#sweet-flavour").value];$("#sweet-title").textContent=G.pick(b,"name")+" · "+G.pick(f,"name");$("#sweet-description").textContent=G.pick(f,"description")||"";$("#sweet-allergens").textContent=f.allergens?`${G.tx("menu.allergens")}: ${f.allergens}`:"";$("#sweet-price").textContent=eur(b.price_cents)};$("#sweet-base").onchange=updateSweet;$("#sweet-flavour").onchange=updateSweet;updateSweet()}
   $("#mcont").hidden=false;$("#merr").hidden=true;
   document.querySelectorAll(".dish").forEach(b=>b.onclick=()=>openSheet(M.dishes.find(d=>String(d.id)===b.dataset.d)));
   const links=[...document.querySelectorAll("#mcats a")];
