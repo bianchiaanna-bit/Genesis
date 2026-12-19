@@ -329,7 +329,7 @@ $("#nc").onclick=()=>form("Nuova categoria",catF,{sort_order:C.length},guard(asy
       });
     });
   });
-
+};
 /* — Novità — */
 VIEWS.news=()=>{
   const today=new Date().toISOString().slice(0,10);
