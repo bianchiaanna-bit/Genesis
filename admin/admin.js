@@ -160,7 +160,59 @@ VIEWS.menu=(openId=null)=>{
       <div class="card list">${A.length?A.map((x,i)=>`<div><div class="nm"><b>${e(x.code||"")} · ${e(x.name_es||x.name||"")}</b><small>EN: ${e(x.name_en||"")} · IT: ${e(x.name_it||"")}</small></div><button class="btn sm" data-ae="${i}">Modifica</button></div>`).join(""):'<div class="empty">Nessun allergene inserito.</div>'}</div>
     </div>`;
 
-  
+    const SM=S.menu.sweet_moments||{bases:[],flavours:[]};
+  const persistSweetMoments=async(next)=>{
+    await api("/sweet_moments",{method:"PUT",json:{sweet_moments:next}});
+    await refresh();
+    toast("Sweet Moments salvati ✔");
+  };
+
+  $("#view").insertAdjacentHTML("beforeend",`
+    <div style="margin-top:30px">
+      <div class="row sp">
+        <div>
+          <h3>Sweet Moments · Basi</h3>
+          <p class="lead">Gestisci i nomi nelle tre lingue e i prezzi.</p>
+        </div>
+        <button class="btn pri" id="nsm-base">+ Nuova base</button>
+      </div>
+      <div class="card list">
+        ${SM.bases.length?SM.bases.map((x,i)=>`
+          <div>
+            <div class="nm">
+              <b>${e(x.name_es||"")}</b>
+              <small>EN: ${e(x.name_en||"")} · IT: ${e(x.name_it||"")}</small>
+            </div>
+            <span>${eur(x.price_cents)}</span>
+            <button class="btn sm" data-sm-base="${i}">Modifica</button>
+          </div>
+        `).join(""):'<div class="empty">Nessuna base inserita.</div>'}
+      </div>
+    </div>
+
+    <div style="margin-top:30px">
+      <div class="row sp">
+        <div>
+          <h3>Sweet Moments · Gusti</h3>
+          <p class="lead">Gestisci nomi, descrizioni e allergeni.</p>
+        </div>
+        <button class="btn pri" id="nsm-flavour">+ Nuovo gusto</button>
+      </div>
+      <div class="card list">
+        ${SM.flavours.length?SM.flavours.map((x,i)=>`
+          <div>
+            <div class="nm">
+              <b>${e(x.name_es||"")}</b>
+              <small>EN: ${e(x.name_en||"")} · IT: ${e(x.name_it||"")}</small>
+              <small>Allergeni: ${e(x.allergens||"—")}</small>
+            </div>
+            <button class="btn sm" data-sm-flavour="${i}">Modifica</button>
+          </div>
+        `).join(""):'<div class="empty">Nessun gusto inserito.</div>'}
+      </div>
+    </div>
+  `);
+
   $("#view").insertAdjacentHTML("beforeend",`
     <div style="margin-top:30px">
       <div class="row sp"><div><h3>Speciali</h3><p class="lead">Proposte temporanee in cima alla carta.</p></div><button class="btn pri" id="ns">+ Nuovo speciale</button></div>
@@ -185,8 +237,98 @@ $("#nc").onclick=()=>form("Nuova categoria",catF,{sort_order:C.length},guard(asy
   const AF=[{n:"code",l:"Codice (es. 01)",t:"text"},...ml("name","Nome")];
   $("#na").onclick=()=>form("Nuovo allergene",AF,{code:"",name_es:"",name_en:"",name_it:""},guard(async v=>{await persistAllergens([...A,{code:v.code,name:v.name_es,name_es:v.name_es,name_en:v.name_en,name_it:v.name_it}])}));
   $$("[data-ae]").forEach(b=>b.onclick=()=>{const i=+b.dataset.ae,x=A[i];form("Modifica allergene",AF,x,guard(async v=>{const next=[...A];next[i]={...x,code:v.code,name:v.name_es,name_es:v.name_es,name_en:v.name_en,name_it:v.name_it};await persistAllergens(next)}),async()=>{await persistAllergens(A.filter((_,j)=>j!==i))})});
-};
+  const SMBaseF=[
+    ...ml("name","Nome"),
+    {n:"price_cents",l:"Prezzo (€)",t:"price"}
+  ];
 
+  const SMFlavourF=[
+    ...ml("name","Nome"),
+    ...ml("description","Descrizione",1),
+    {n:"allergens",l:"Allergeni (numeri separati da virgola)",t:"text"}
+  ];
+
+  $("#nsm-base").onclick=()=>form(
+    "Nuova base",
+    SMBaseF,
+    {price_cents:0},
+    guard(async v=>{
+      await persistSweetMoments({
+        ...SM,
+        bases:[...SM.bases,{
+          name_es:v.name_es,
+          name_en:v.name_en,
+          name_it:v.name_it,
+          price_cents:v.price_cents
+        }]
+      });
+    })
+  );
+
+  $$("[data-sm-base]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.smBase;
+    const x=SM.bases[i];
+
+    form("Modifica base",SMBaseF,x,guard(async v=>{
+      const bases=[...SM.bases];
+      bases[i]={...x,
+        name_es:v.name_es,
+        name_en:v.name_en,
+        name_it:v.name_it,
+        price_cents:v.price_cents
+      };
+      await persistSweetMoments({...SM,bases});
+    }),async()=>{
+      await persistSweetMoments({
+        ...SM,
+        bases:SM.bases.filter((_,j)=>j!==i)
+      });
+    });
+  });
+
+  $("#nsm-flavour").onclick=()=>form(
+    "Nuovo gusto",
+    SMFlavourF,
+    {},
+    guard(async v=>{
+      await persistSweetMoments({
+        ...SM,
+        flavours:[...SM.flavours,{
+          name_es:v.name_es,
+          name_en:v.name_en,
+          name_it:v.name_it,
+          description_es:v.description_es,
+          description_en:v.description_en,
+          description_it:v.description_it,
+          allergens:v.allergens
+        }]
+      });
+    })
+  );
+
+  $$("[data-sm-flavour]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.smFlavour;
+    const x=SM.flavours[i];
+
+    form("Modifica gusto",SMFlavourF,x,guard(async v=>{
+      const flavours=[...SM.flavours];
+      flavours[i]={...x,
+        name_es:v.name_es,
+        name_en:v.name_en,
+        name_it:v.name_it,
+        description_es:v.description_es,
+        description_en:v.description_en,
+        description_it:v.description_it,
+        allergens:v.allergens
+      };
+      await persistSweetMoments({...SM,flavours});
+    }),async()=>{
+      await persistSweetMoments({
+        ...SM,
+        flavours:SM.flavours.filter((_,j)=>j!==i)
+      });
+    });
+  });
 
 /* — Novità — */
 VIEWS.news=()=>{
